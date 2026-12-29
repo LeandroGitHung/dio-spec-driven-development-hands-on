@@ -1,6 +1,6 @@
 # GLOSSARY · Game Copilot
 
-Vocabulário canônico do domínio (Super Mario World). Os termos daqui ligam **identificadores em código**, nomes de eventos, páginas da wiki e documentação. A coluna *Avoid* é uma regra de naming: reviewers a aplicam também a nomes de variáveis, tipos e tópicos.
+Vocabulário canônico do domínio (Super Mario World e Sobreviventes). Os termos daqui ligam **identificadores em código**, nomes de eventos, páginas da wiki e documentação. A coluna *Avoid* é uma regra de naming: reviewers a aplicam também a nomes de variáveis, tipos e tópicos.
 
 | Termo | Sentido | Uso em código | Avoid |
 |---|---|---|---|
@@ -20,6 +20,7 @@ Vocabulário canônico do domínio (Super Mario World). Os termos daqui ligam **
 | **evidência** | Origem da recomendação: `wikiPage` obrigatório (página efetivamente lida) e `events` opcional | `evidence` no payload de `game/recommendations` | "citation", "debug info" |
 | **WorldAdvisor** | Consumidor inteligente com LLM: assina só `game/profile_changed`, faz retrieval via MCP e publica recomendação com evidência real — fora do caminho determinístico | `agents/world-advisor/`, `WorldAdvisor`, `game/recommendations` | "agente reativo por evento", "LLM nas regras" |
 | **double** | Implementação síncrona do contrato usada só nos testes (não é transporte) | `tests/helpers/event-bus-double.ts` | "mock do broker", "fake MQTT" |
+| **Sobreviventes** | Jogo de tabuleiro multiplayer de zumbis: grupos de sobreviventes competem por recursos até o Refúgio Final | `openwiki/sobreviventes/`, `GAME_SLUG` | "walking-dead" (como identificador) |
 
 Regras vinculantes:
 
