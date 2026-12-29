@@ -13,7 +13,7 @@ export function formatRecommendation(
 ): string {
   const { source, profile, message, evidence } = event.data;
   return [
-    `[${event.ts}ms] [${source}] (perfil: ${profile})`,
+    `[${event.ts}ms] [${source}] (perfil: ${profile})${event.playerId ? ` [jogador: ${event.playerId}]` : ""}`,
     `  ${message}`,
     `  evidência: ${evidence.wikiPage}`,
   ].join("\n");

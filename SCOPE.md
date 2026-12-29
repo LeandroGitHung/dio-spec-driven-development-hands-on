@@ -1,6 +1,6 @@
 # SCOPE · Game Copilot
 
-> Documento de escopo do projeto. Decisões registradas em sessão de planejamento (nov/2026).
+> Documento de escopo do projeto. 16 decisões registradas em sessão de planejamento e evolução (nov–dez/2026).
 > Detalhes de arquitetura em [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## 1. Contexto e tese
@@ -24,7 +24,7 @@ O projeto segue **Spec-Driven Development** com as Skills do Matt Pocock: o mesm
 
 Um assistente de jogador que consome a **telemetria de gameplay** (eventos publicados num broker), infere o **perfil do jogador**, cruza com uma **base de conhecimento do mundo do jogo** (wiki) e publica **recomendações human-readable** — por um motor de regras determinístico.
 
-O jogo é **Super Mario World** (reconhecimento imediato da plateia, pré-requisitos reais e legíveis). A captura/análise de screenshot fica fora do escopo: o sistema **começa nos eventos**, que são mockados por "playthroughs" (fitas de eventos que simulam sessões reais de jogo). A mensagem explícita do projeto: *"amanhã você pluga o jogo que quiser na mesma interface"*.
+O jogo inicial é **Super Mario World** (reconhecimento imediato da plateia, pré-requisitos reais e legíveis) e o segundo jogo é **Sobreviventes — Versão Multiplayer** (regras de tabuleiro de zumbis da mesa, `openwiki/sobreviventes/`). A captura/análise de screenshot fica fora do escopo: o sistema **começa nos eventos**, que são mockados por "playthroughs" (fitas de eventos que simulam sessões reais de jogo). A mensagem explícita do projeto — *"amanhã você pluga o jogo que quiser na mesma interface"* — foi exercitada no estágio 09 sem duplicar motor, wiki ou agente.
 
 ## 4. Decisões registradas
 
@@ -32,19 +32,20 @@ O jogo é **Super Mario World** (reconhecimento imediato da plateia, pré-requis
 |---|---|---|---|
 | 1 | Tese | O contrato primeiro, as decisões com o dono | A spec orienta a implementação |
 | 2 | Divisão offline vs. evolução | Core pronto offline; a evolução = features via ciclo SDD completo | A evolução ensina o ciclo, não a digitação |
-| 3 | Jogo da base de conhecimento | Super Mario World | Plateia conhece; gating por Switch Palaces/saídas secretas é didático; Sonic tem pré-requisito fraco |
+| 3 | Jogos da base de conhecimento | **Super Mario World** (inicial) + **Sobreviventes — Versão Multiplayer** (segundo jogo, slug `sobreviventes`) | Plateia conhece o SMW; gating por Switch Palaces/saídas secretas é didático; Sobreviventes exercita a fronteira multi-jogo com regras próprias sem duplicar motor; ver [ADR-0003](./docs/adr/0003-multi-game-fronteira.md) |
 | 4 | Camada de conhecimento | **Uma só**: wiki em formato OKF v0.2 (langchain-ai/openwiki), commitada no repo | Sem `graph.ts` paralelo: frontmatter = dado estruturado do motor; prosa = leitura rica; sem drift entre camadas |
 | 5 | Autoria da wiki | OpenWiki + OpenCode (integração nativa) a partir de um detonado | Mesmo agente do curso; OKF portável; visualizador de grafo para slide |
-| 7 | Perfis de jogador | `completionist`, `speedrunner`, `casual` | Vocabulário Mario; inferíveis a partir dos eventos (com timestamps) |
-| 9 | Vocabulário | Eventos e componentes no domínio Mario (`level_started`, `boss_engaged`, power-ups) | Glossário registra; Avoid: "quest", "batalha" |
+| 7 | Perfis de jogador | `completionist`, `speedrunner`, `casual`, inferidos por **Jogador** (`playerId`) | Os 3 perfis atravessam os jogos; os sinais são específicos de cada jogo (saídas secretas no SMW; saqueio de setores especiais em Sobreviventes) |
+| 9 | Vocabulário | Domínio do jogo corrente (`level_started`, `boss_engaged` no SMW; `moral_changed`, `alliance_declared`, `refuge_vote` em Sobreviventes) | Glossário registra os termos canônicos de cada jogo; *Avoid* "quest" e "batalha" no domínio Mario; *Avoid* `"walking-dead"` como identificador |
 | 10 | Postura do operador | Responder com decisões próprias | O método transforma cada resposta em requisito testável |
 | 11 | Terminal nas demos | Execução real, acelerada na edição quando necessário | A execução fica dinâmica; a entrevista é o conteúdo |
 | 12 | Branches | Removidas após o merge; os PRs merged preservam o histórico; `main` sempre final | GitHub navegável; os PRs contam a evolução |
 | 13 | Transporte de eventos | **MQTT real (EMQX 5)** via `@nestjs/microservices`; `EventBusService` abstrato, `MqttEventBus` única implementação de runtime; sem in-memory | A tese começa num broker; a seam é exercitada na gravação; ver [ADR-0001](./docs/adr/0001-mqtt-emqx.md) |
 | 14 | Consumidor inteligente | Agente Python separado em `agents/world-advisor/` (uv), LangChain + OpenRouter, modelo default `google/gemma-4-31b-it` (pago), dica em pt-BR | LLM fora do caminho determinístico; não existe Gemini gratuito no OpenRouter em 29/11/2026; a variante `:free` deu 429 no pool upstream e os modelos free testados não honraram o structured output; ver [ADR-0002](./docs/adr/0002-world-advisor-python-mcp.md) |
-| 15 | Gatilho do agente | Assina **somente** `game/profile_changed`; dedupe em memória por `(sessionId, profile)` | Non-goal: reagir a telemetria/cada evento; uma dica por perfil distinto por sessão |
-| 16 | Evidência do agente | `openwiki_search`/`openwiki_read` via MCP stdio no escopo `super-mario-world` (até `WORLD_ADVISOR_MAX_PAGES` páginas); `wikiPage` deve ser página lida, senão descarta; falha fechada com no máximo um retry | Nunca inventar segredo; sem publicação sem evidência real |
+| 15 | Gatilho do agente | Assina **somente** `game/profile_changed`; dedupe em memória por `(sessionId, playerId, profile)` | Non-goal: reagir a telemetria/cada evento; uma dica por perfil distinto por Jogador por sessão |
+| 16 | Evidência do agente | `openwiki_search`/`openwiki_read` via MCP stdio no escopo `openwiki/<WORLD_ADVISOR_GAME>/` (até `WORLD_ADVISOR_MAX_PAGES` páginas); `wikiPage` deve ser página lida, senão descarta; falha fechada com no máximo um retry | Nunca inventar página; sem publicação sem evidência real |
 | 17 | Contrato de recomendação | `game/recommendations` aceita `source: "progression-advisor"` e `"world-advisor"`; `evidence.wikiPage` obrigatório e `events: string[]` opcional | Uma saída só para as duas origens, contrastáveis na mesma fita |
+| 18 | Fronteira multi-jogo | Um envelope único `game/#` com `{ type, sessionId, playerId, gameSlug, ts, data }`, `GameEventMap` por jogo, `openwiki/<game>/schema.md` como fonte do `knowledge-loader` e do `check:wiki`, `GAME_SLUG` escolhendo `KnowledgeIndex` + `ProgressionStrategy` + fitas, `WORLD_ADVISOR_GAME` no agente | "Plugar o jogo que quiser" sem duplicar motor, wiki estruturada ou agente; ver [ADR-0003](./docs/adr/0003-multi-game-fronteira.md) |
 
 ## 5. Non-goals (explícitos nas specs)
 
@@ -68,8 +69,9 @@ O desenvolvimento acontece em **10 estágios** (que organizam as issues) e em **
 | 06 | issue do estágio | **Upgrade NestJS 11 → 12**: os `@nestjs/*` na v12 (ESM-only — nosso `type: module` ✓), o migration guide revisado (hook ordering, lifecycle), a suíte verde; a **observabilidade nativa** (`@nestjs/observe`) fica disponível para quando o projeto precisar | Offline | `v0.6` ✅ |
 | 07 | #35 (ticket #36) | **Migração MQTT**: EMQX 5 via podman compose, `MqttEventBus` sobre `@nestjs/microservices`, QoS 1 + drenagem, `npm run demo` com observador MQTTX; in-memory removido | Gravado ao vivo | `v0.7` ✅ |
 | 08 | #38 (tickets #39/#40) | **WorldAdvisor**: agente Python separado (MQTT + MCP + OpenRouter), dica em pt-BR com `evidence.wikiPage` real, fakes na suíte, docs/ADR 0002 | Gravado ao vivo | `v0.8` ✅ |
+| 09 | sessão de especificação | **Multi-jogo — Sobreviventes**: contrato `game/#` com `gameSlug`/`playerId`, `schema.md` por jogo, `ProgressionStrategy` injetada, fitas `--game`, `WORLD_ADVISOR_GAME`, emenda das decisões #3/#7/#9/#15/#16 e ADR-0003 | Implementado no working tree | `v0.9` ✅ |
 - O projeto é este repositório; **cada ticket = branch + PR** com `Closes #N`; o merge acontece no fechamento do ticket e a branch é removida — os PRs merged, em ordem, são a evolução do curso.
-- O estágio 07 substitui o barramento in-memory das etapas 02–05 por MQTT real; o estágio 08 acrescenta o agente Python como processo separado, sem tocar nas regras determinísticas; os estágios seguintes são definidos em sessão de trabalho.
+- O estágio 07 substitui o barramento in-memory das etapas 02–05 por MQTT real; o estágio 08 acrescenta o agente Python como processo separado, sem tocar nas regras determinísticas; o estágio 09 abre a fronteira multi-jogo (Sobreviventes) mantendo SMW intacto; os estágios seguintes são definidos em sessão de trabalho.
 - `@setup-matt-pocock-skills` na raiz ✅ (tracker **GitHub Issues**, labels de triagem, single-context).
 
 ## 7. Checklist de execução

@@ -43,6 +43,38 @@ describe("parseFita", () => {
     const json = JSON.stringify({ entries: [] });
     expect(() => parseFita(json)).toThrowError(/sessionId/);
   });
+
+  it("propaga gameSlug e playerId e valida tópicos do jogo escolhido", () => {
+    const json = JSON.stringify({
+      sessionId: "s1",
+      gameSlug: "sobreviventes",
+      entries: [
+        {
+          delayMs: 0,
+          topic: "game/telemetry/moral_changed",
+          playerId: "jogador-2",
+          data: { delta: -1, moral: 2, reason: "roubo" },
+        },
+      ],
+    });
+    const fita = parseFita(json, "sobreviventes");
+    expect(fita.gameSlug).toBe("sobreviventes");
+    expect(fita.timed[0]?.event.gameSlug).toBe("sobreviventes");
+    expect(fita.timed[0]?.event.playerId).toBe("jogador-2");
+    const sobeJson = JSON.stringify({
+      sessionId: "s1",
+      entries: [
+        {
+          delayMs: 0,
+          topic: "game/telemetry/moral_changed",
+          data: { delta: -1, reason: "roubo" },
+        },
+      ],
+    });
+    expect(() => parseFita(sobeJson, "super-mario-world")).toThrowError(
+      /tópico desconhecido/,
+    );
+  });
 });
 
 describe("runPlaythrough", () => {

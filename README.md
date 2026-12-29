@@ -26,6 +26,12 @@ Uma fita específica, acelerada (o recomendado para ver o loop do casual na Fore
 npm run demo -- fita=casual speed=2
 ```
 
+O segundo jogo, **Sobreviventes — Versão Multiplayer** (`sobreviventes`), roda na mesma demo com `--game` (ou `GAME_SLUG`):
+
+```bash
+npm run demo -- game=sobreviventes fita=completionist speed=0.1
+```
+
 O broker também pode ser controlado à parte:
 
 ```bash
@@ -69,29 +75,29 @@ openwiki visualize --port 4400 --no-open    # porta específica, sem abrir o bro
 openwiki visualize openwiki --export site/graph   # export estático (hospedável)
 ```
 
-## O que roda hoje (`v0.8`)
+## O que roda hoje (`v0.9`)
 
 | Componente | O que faz |
 |---|---|
 | **MqttEventBus** | contrato `EventBusService` sobre `@nestjs/microservices`: `ClientProxy.emit` com QoS 1, ponte `@EventPattern('game/#')`, `drain()` com ack antes de fechar |
 | **EMQX + MQTTX CLI** | broker local sem credenciais (`compose.yaml`) e observador aberto automaticamente pela demo |
-| **PlayerProfiler** | infere o perfil (`casual`, `completionist`, `speedrunner`) pela agregação dos eventos com timestamps |
-| **ProgressionAdvisor** | gating (o loop da Forest of Illusion), power-up por contexto, objetivo da área — com `source` e `evidence` da wiki |
-| **knowledge-loader** | wiki OpenWiki (OKF) → `KnowledgeIndex`, fail fast por arquivo/campo |
-| **WorldAdvisor** | agente Python separado: assina `game/profile_changed`, lê a prosa da wiki via MCP e publica dica em pt-BR com `evidence.wikiPage` real — [como rodar](./agents/world-advisor/README.md) |
-| **Console UI** | imprime perfis e recomendações com a origem e a evidência |
+| **PlayerProfiler** | infere o perfil (`casual`, `completionist`, `speedrunner`) por Jogador (`playerId`) pela agregação dos eventos com timestamps, usando sinais de cada jogo |
+| **ProgressionAdvisor** | `ProgressionStrategy` injetada por `GAME_SLUG`: gating (o loop da Forest of Illusion), Refúgio/ameaças/setores de Sobreviventes — com `source`, `playerId`, `gameSlug` e `evidence` da wiki |
+| **knowledge-loader** | `openwiki/<game>/schema.md` + wiki OpenWiki (OKF) → `KnowledgeIndex` multi-jogo, fail fast por arquivo/campo |
+| **WorldAdvisor** | agente Python separado com `WORLD_ADVISOR_GAME`: assina `game/profile_changed`, lê a prosa de `openwiki/<game>/` via MCP e publica dica em pt-BR com `evidence.wikiPage` real — [como rodar](./agents/world-advisor/README.md) |
+| **Console UI** | imprime perfis e recomendações com a origem, o jogador e a evidência |
 
-O contrato de eventos (7 tópicos, payloads tipados) está em `src/domain/events/game-events.ts` e documentado no [ARCHITECTURE.md](./ARCHITECTURE.md).
+O contrato de eventos (10 tópicos, payloads tipados com `playerId`/`gameSlug`) está em `src/domain/events/game-events.ts` e documentado no [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Estrutura
 
 ```text
 src/
-├── domain/          # puro, sem Nest: tipos de evento, regras do profiler, KnowledgeIndex
-├── application/     # serviços Nest: EventBus, profiler, advisor
+├── domain/          # puro, sem Nest: tipos de evento, KnowledgeIndex, regras do profiler e strategies
+├── application/     # serviços Nest: EventBus, game (GAME_SLUG), profiler, advisor
 ├── infrastructure/  # adapters: knowledge-loader + mqtt (config e lifecycle do broker)
 ├── presentation/    # console-ui
-└── game/            # fitas de playthrough (JSON), runner e demo
+└── game/            # fitas/<game>/<perfil>.json, runner e demo
 ```
 
 O transporte in-memory (`@nestjs/event-emitter`) foi removido; os testes usam um double síncrono do contrato em `tests/helpers/`.
@@ -104,6 +110,8 @@ O transporte in-memory (`@nestjs/event-emitter`) foi removido; os testes usam um
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Arquitetura, componentes, contratos (eventos, perfis), fitas de demo |
 | [GLOSSARY.md](./GLOSSARY.md) | Vocabulário canônico e lista de *Avoid* (naming) |
 | [ADR-0001](./docs/adr/0001-mqtt-emqx.md) | Decisão do transporte MQTT/EMQX |
+| [ADR-0002](./docs/adr/0002-world-advisor-python-mcp.md) | Agente Python separado com MCP e OpenRouter |
+| [ADR-0003](./docs/adr/0003-multi-game-fronteira.md) | Fronteira multi-jogo (Sobreviventes) |
 | [slides/outline.md](./slides/outline.md) | Esqueleto da apresentação (skill dio-slides) |
 | [AGENTS.md](./AGENTS.md) | Guia para sessões de agente: estado, fluxo, decisões vinculantes |
 
@@ -111,4 +119,4 @@ O transporte in-memory (`@nestjs/event-emitter`) foi removido; os testes usam um
 
 - **Issues**: specs e tickets de cada estágio (issue-pai + sub-issues com dependências nativas) — labels `ready-for-agent` / `ready-for-human`.
 - **Pull Requests**: um PR por ticket, merged em ordem — os PRs merged são a evolução do projeto (as branches são removidas após o merge).
-- **Wiki**: `openwiki/` (OpenWiki, formato OKF) — a base de conhecimento do mundo do jogo (Super Mario World).
+- **Wiki**: `openwiki/` (OpenWiki, formato OKF) — a base de conhecimento dos jogos (`super-mario-world/` e `sobreviventes/`).

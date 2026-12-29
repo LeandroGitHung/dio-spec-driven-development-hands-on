@@ -7,12 +7,15 @@ import {
 import { EventBusService } from "../src/application/event-bus/event-bus.service.js";
 import { PlayerProfilerService } from "../src/application/profiler/player-profiler.service.js";
 import { EventBusDouble } from "./helpers/event-bus-double.js";
+import { loadKnowledge } from "../src/infrastructure/knowledge/knowledge-loader.js";
 
 interface ProfileChangedView {
   profile: string;
   confidence: number;
   signals: string[];
   sessionId: string;
+  playerId?: string | undefined;
+  gameSlug?: string | undefined;
 }
 
 function makeEvent<T extends GameTopic>(
@@ -20,8 +23,10 @@ function makeEvent<T extends GameTopic>(
   sessionId: string,
   ts: number,
   data: Record<string, unknown> = {},
+  playerId?: string,
+  gameSlug?: string,
 ): GameEvent<T> {
-  return { type: topic, sessionId, ts, data } as unknown as GameEvent<T>;
+  return { type: topic, sessionId, playerId, gameSlug, ts, data } as unknown as GameEvent<T>;
 }
 
 function publishLevel(
@@ -49,10 +54,10 @@ describe("PlayerProfiler (pela seam do barramento)", () => {
   beforeEach(() => {
     profiles = [];
     bus = new EventBusDouble();
-    new PlayerProfilerService(bus);
+    new PlayerProfilerService(bus, loadKnowledge("sobreviventes", "openwiki"));
     bus.subscribe("game/profile_changed", (e) => {
       const data = e.data as unknown as Omit<ProfileChangedView, "sessionId">;
-      profiles.push({ ...data, sessionId: e.sessionId });
+      profiles.push({ ...data, sessionId: e.sessionId, playerId: e.playerId, gameSlug: e.gameSlug });
     });
   });
 
@@ -129,5 +134,60 @@ describe("PlayerProfiler (pela seam do barramento)", () => {
     );
 
     expect(profiles.at(-1)?.profile).toBe("completionist");
+  });
+
+  it("infere perfil por Jogador, sem misturar a telemetria de dois jogadores", () => {
+    for (let i = 0; i < 5; i++) {
+      bus.publish(
+        makeEvent(
+          GAME_TOPIC.levelCompleted,
+          "s1",
+          i * 30_000,
+          { level: `fase-${i}`, exit: "normal", durationMs: 25_000 },
+          "jogador-1",
+          "sobreviventes",
+        ),
+      );
+    }
+    for (let i = 0; i < 5; i++) {
+      bus.publish(
+        makeEvent(
+          GAME_TOPIC.levelCompleted,
+          "s1",
+          i * 120_000,
+          { level: `fase-${i}`, exit: "normal", durationMs: 110_000 },
+          "jogador-2",
+          "sobreviventes",
+        ),
+      );
+    }
+
+    const p1 = profiles.find((p) => p.playerId === "jogador-1");
+    const p2 = profiles.find((p) => p.playerId === "jogador-2");
+    expect(p1?.profile).toBe("speedrunner");
+    expect(p1?.gameSlug).toBe("sobreviventes");
+    expect(p2?.profile).toBe("casual");
+    expect(p2?.signals).toContain("sem-saqueio-especial");
+  });
+
+  it("classifica completionist em Sobreviventes com 2 saqueios em setores especiais", () => {
+    bus.publish(
+      makeEvent(GAME_TOPIC.areaEntered, "s1", 0, { area: "fazenda" }, "jogador-1", "sobreviventes"),
+    );
+    bus.publish(
+      makeEvent(GAME_TOPIC.inventoryOpened, "s1", 1, { reason: "saqueio", area: "fazenda" }, "jogador-1", "sobreviventes"),
+    );
+    bus.publish(
+      makeEvent(GAME_TOPIC.areaEntered, "s1", 2, { area: "quartel" }, "jogador-1", "sobreviventes"),
+    );
+    bus.publish(
+      makeEvent(GAME_TOPIC.inventoryOpened, "s1", 3, { reason: "saqueio", area: "quartel" }, "jogador-1", "sobreviventes"),
+    );
+    bus.publish(
+      makeEvent(GAME_TOPIC.moralChanged, "s1", 4, { delta: 1, moral: 4, reason: "saqueio" }, "jogador-1", "sobreviventes"),
+    );
+
+    expect(profiles.at(-1)?.profile).toBe("completionist");
+    expect(profiles.at(-1)?.signals).toContain("saqueio-especial");
   });
 });

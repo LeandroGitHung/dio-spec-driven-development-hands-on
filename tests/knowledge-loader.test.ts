@@ -47,6 +47,19 @@ function writePage(root: string, dir: string, file: string, body: string): void 
   writeFileSync(join(dirPath, file), body);
 }
 
+function writeSchema(
+  root: string,
+  game = "jogo-teste",
+  rows: string[] = ["| `level` | `levels` | `id`, `name`, `area`, `kind` (`main`/`side`), `exits`, `prerequisites`, `rewards`, `boss` |"],
+): void {
+  const gameDir = join(root, game);
+  mkdirSync(gameDir, { recursive: true });
+  writeFileSync(
+    join(gameDir, "schema.md"),
+    ["| `type` | Diretório | Campos obrigatórios |", "|---|---|---|", ...rows].join("\n"),
+  );
+}
+
 afterEach(() => {
   if (fixtureRootDir) rmSync(fixtureRootDir, { recursive: true, force: true });
   fixtureRootDir = undefined;
@@ -55,6 +68,7 @@ afterEach(() => {
 describe("loadKnowledge (fixtures)", () => {
   it("monta o índice a partir das páginas do jogo e responde consultas", () => {
     const root = fixtureRoot();
+    writeSchema(root);
     writePage(root, "levels", "forest-of-illusion-4.md", FIXTURE_LEVEL());
     const index: KnowledgeIndex = loadKnowledge("jogo-teste", root);
 
@@ -66,6 +80,7 @@ describe("loadKnowledge (fixtures)", () => {
 
   it("normaliza chaves kebab-case para camelCase no índice", () => {
     const root = fixtureRoot();
+    writeSchema(root);
     writePage(root, "levels", "forest-of-illusion-4.md", FIXTURE_LEVEL());
     const index: KnowledgeIndex = loadKnowledge("jogo-teste", root);
 
@@ -79,6 +94,7 @@ describe("loadKnowledge (fixtures)", () => {
 
   it("derruba o load com arquivo + campo quando o campo obrigatório falta", () => {
     const root = fixtureRoot();
+    writeSchema(root);
     const semNome = FIXTURE_LEVEL().replace("name: Forest of Illusion 4\n", "");
     writePage(root, "levels", "quebrada.md", semNome);
 
@@ -89,6 +105,7 @@ describe("loadKnowledge (fixtures)", () => {
 
   it("derruba o load quando o type não corresponde à pasta", () => {
     const root = fixtureRoot();
+    writeSchema(root);
     const pagina = FIXTURE_LEVEL().replace("type: level", "type: power-up");
     writePage(root, "levels", "tipo-errado.md", pagina);
 
@@ -99,6 +116,7 @@ describe("loadKnowledge (fixtures)", () => {
 
   it("derruba o load quando a página não tem bloco de dados", () => {
     const root = fixtureRoot();
+    writeSchema(root);
     writePage(root, "levels", "sem-bloco.md", "# Só prosa, sem yaml\n");
     writePage(root, "levels", "ok.md", FIXTURE_LEVEL());
 
@@ -152,5 +170,32 @@ describe("loadKnowledge — integração com as páginas reais de SMW", () => {
     const ordem = areasInOrder(index).map((a) => a.id);
     expect(ordem[0]).toBe("yoshis-island");
     expect(ordem.at(-1)).toBe("star-road");
+  });
+});
+
+describe("loadKnowledge — integração com as páginas reais de Sobreviventes", () => {
+  const index: KnowledgeIndex = loadKnowledge("sobreviventes", "openwiki");
+
+  it("carrega os 4 tipos de entidade do schema de Sobreviventes", () => {
+    expect(index.game).toBe("sobreviventes");
+    expect(index.setores).toHaveLength(6);
+    expect(index.recursos).toHaveLength(4);
+    expect(index.ameacas).toHaveLength(2);
+    expect(index.refugios).toHaveLength(1);
+    expect(index.areas).toHaveLength(0);
+  });
+
+  it("normaliza os campos kebab-case e expõe as entidades por tipo", () => {
+    const fazenda = index.setores.find((s) => s.id === "fazenda");
+    expect(fazenda?.saqueioPorRodada).toBe(1);
+
+    const alfa = index.ameacas.find((a) => a.id === "zumbi-alfa");
+    expect(alfa?.frequenciaRodadas).toBe(5);
+    expect(alfa?.ataqueCombinado).toBe(true);
+
+    const refugio = index.refugios[0];
+    expect(refugio?.moralMinima).toBe(4);
+    expect(refugio?.recursosMinimos).toBe(3);
+    expect(index.entities["setor"]).toHaveLength(6);
   });
 });

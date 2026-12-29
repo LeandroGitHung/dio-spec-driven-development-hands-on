@@ -10,6 +10,7 @@ import paho.mqtt.client as mqtt
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .adapters import (
+    DEFAULT_GAME_SLUG,
     DEFAULT_MODEL,
     McpToolCaller,
     McpWikiRetriever,
@@ -28,6 +29,7 @@ class Settings(BaseSettings):
 
     openrouter_api_key: str = ""
     world_advisor_model: str = DEFAULT_MODEL
+    world_advisor_game: str = DEFAULT_GAME_SLUG
     world_advisor_max_pages: int = 3
     mqtt_url: str = "mqtt://127.0.0.1:1883"
     world_advisor_root: str = ""
@@ -49,19 +51,31 @@ def build(
     root = settings.world_advisor_root or find_repo_root(Path.cwd())
     if client is None:
         client = mqtt.Client(
-            mqtt.CallbackAPIVersion.VERSION2, client_id="world-advisor"
+            mqtt.CallbackAPIVersion.VERSION2,
+            client_id=f"world-advisor-{settings.world_advisor_game}",
         )
     if tool_caller is None:
         tool_caller = McpToolCaller(root)
 
     bus = MqttEventBus(client, settings.mqtt_url)
-    retriever = McpWikiRetriever(root, tool_caller, limit=settings.world_advisor_max_pages)
+    retriever = McpWikiRetriever(
+        root,
+        tool_caller,
+        limit=settings.world_advisor_max_pages,
+        game_slug=settings.world_advisor_game,
+    )
     model = OpenRouterAdviceModel(
         chat=chat,
         api_key=settings.openrouter_api_key,
         model=settings.world_advisor_model,
     )
-    advisor = WorldAdvisor(retriever, model, bus, max_pages=settings.world_advisor_max_pages)
+    advisor = WorldAdvisor(
+        retriever,
+        model,
+        bus,
+        max_pages=settings.world_advisor_max_pages,
+        game_slug=settings.world_advisor_game,
+    )
     return bus, advisor, tool_caller
 
 
@@ -69,7 +83,10 @@ def main() -> None:
     settings = Settings()
     bus, _, tool_caller = build(settings)
     bus.connect()
-    print("[world-advisor] assinando game/profile_changed", flush=True)
+    print(
+        f"[world-advisor] assinando game/profile_changed ({settings.world_advisor_game})",
+        flush=True,
+    )
     try:
         while True:
             time.sleep(1)

@@ -6,6 +6,7 @@ import logging
 from collections.abc import Callable
 from typing import TypeVar
 
+from .adapters import DEFAULT_GAME_SLUG
 from .contracts import AdviceModel, EventBus, WikiRetriever
 from .models import (
     Evidence,
@@ -26,12 +27,14 @@ class WorldAdvisor:
         model: AdviceModel,
         bus: EventBus,
         max_pages: int = 3,
+        game_slug: str = DEFAULT_GAME_SLUG,
     ) -> None:
         self._retriever = retriever
         self._model = model
         self._bus = bus
         self._max_pages = max_pages
-        self._seen: set[tuple[str, str]] = set()
+        self._game_slug = game_slug
+        self._seen: set[tuple[str, str, str]] = set()
         bus.subscribe(PROFILE_CHANGED_TOPIC, self.advise)
 
     @staticmethod
@@ -49,11 +52,11 @@ class WorldAdvisor:
             return
 
         profile = event.data["profile"]
-        key = (event.sessionId, profile)
+        key = (event.sessionId, event.playerId, profile)
         if key in self._seen:
             return
 
-        query = f"perfil {profile} super mario world"
+        query = f"perfil {profile} {self._game_slug.replace('-', ' ')}"
         pages = self._attempt(lambda: self._retriever.search(query))
         if pages is None:
             return

@@ -1,7 +1,10 @@
 import { type EventBusService } from "../application/event-bus/event-bus.service.js";
 import {
-  GAME_TOPIC,
+  DEFAULT_GAME_SLUG,
+  GAME_EVENT_MAP,
+  isGameSlug,
   type GameEvent,
+  type GameSlug,
   type GameTopic,
 } from "../domain/events/game-events.js";
 
@@ -12,43 +15,57 @@ export interface TimedEvent {
 
 export interface Fita {
   sessionId: string;
+  gameSlug: GameSlug;
   timed: TimedEvent[];
-}
-
-const TELEMETRY_TOPICS: readonly string[] = Object.values(GAME_TOPIC).filter(
-  (topic): topic is Exclude<GameTopic, typeof GAME_TOPIC.profileChanged | typeof GAME_TOPIC.recommendations> =>
-    topic.startsWith("game/telemetry/"),
-);
-
-function isTelemetryTopic(topic: unknown): topic is GameTopic {
-  return typeof topic === "string" && TELEMETRY_TOPICS.includes(topic);
 }
 
 /**
  * Valida a fita JSON e monta os eventos tipados — a fronteira entre o dado
- * (a fita gravada da sessão) e o sistema.
+ * (a fita gravada da sessão) e o sistema. O `gameSlug` escolhe quais tópicos
+ * de telemetria são válidos e é propagado em cada evento publicado.
  */
-export function parseFita(json: string): Fita {
+export function parseFita(json: string, gameSlug = DEFAULT_GAME_SLUG): Fita {
   const raw = JSON.parse(json) as {
     sessionId?: unknown;
+    gameSlug?: unknown;
     entries?: unknown;
   };
+  const resolvedGame =
+    typeof raw.gameSlug === "string" && isGameSlug(raw.gameSlug)
+      ? raw.gameSlug
+      : gameSlug;
+  if (!isGameSlug(resolvedGame)) {
+    throw new Error(`fita: gameSlug desconhecido "${resolvedGame}"`);
+  }
   if (typeof raw.sessionId !== "string" || raw.sessionId.length === 0) {
     throw new Error("fita: sessionId ausente");
   }
   if (!Array.isArray(raw.entries)) {
     throw new Error("fita: entries deve ser uma lista");
   }
+  const allowed: readonly string[] = GAME_EVENT_MAP[resolvedGame];
   const timed: TimedEvent[] = raw.entries.map((entry, i) => {
-    const record = entry as { topic?: unknown; data?: unknown };
-    if (!isTelemetryTopic(record.topic)) {
-      throw new Error(`fita: tópico desconhecido na entrada ${i}`);
+    const record = entry as {
+      topic?: unknown;
+      data?: unknown;
+      playerId?: unknown;
+    };
+    if (typeof record.topic !== "string" || !allowed.includes(record.topic)) {
+      throw new Error(
+        `fita: tópico desconhecido na entrada ${i} para "${resolvedGame}"`,
+      );
     }
     const topic = record.topic as GameTopic;
+    const playerId =
+      typeof record.playerId === "string" && record.playerId.length > 0
+        ? record.playerId
+        : (raw.sessionId as string);
     return {
       event: {
         type: topic,
         sessionId: raw.sessionId as string,
+        gameSlug: resolvedGame,
+        playerId,
         ts: 0,
         data: (record.data ?? {}) as Record<string, unknown>,
       } as unknown as GameEvent,
@@ -57,7 +74,7 @@ export function parseFita(json: string): Fita {
         : 0,
     };
   });
-  return { sessionId: raw.sessionId as string, timed };
+  return { sessionId: raw.sessionId as string, gameSlug: resolvedGame, timed };
 }
 
 const sleep = (ms: number): Promise<void> =>
@@ -85,6 +102,8 @@ export async function runPlaythrough(
     bus.publish({
       type: event.type,
       sessionId: fita.sessionId,
+      gameSlug: event.gameSlug,
+      playerId: event.playerId,
       ts: elapsed,
       data: event.data,
     } as unknown as GameEvent);

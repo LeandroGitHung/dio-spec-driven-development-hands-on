@@ -109,6 +109,24 @@ def test_permanent_retrieval_failure_does_not_publish() -> None:
     assert bus.published == []
 
 
+def test_dedupe_key_includes_player_and_query_uses_game_slug() -> None:
+    sobe_page = "openwiki/sobreviventes/refugio/refugio-final.md"
+    retriever = FakeWikiRetriever({sobe_page: "# Refúgio Final\nMoral 4 e 3 recursos."})
+    model = FakeAdviceModel(
+        RecommendationDraft(message="Vá ao Refúgio Final.", wikiPage=sobe_page)
+    )
+    bus = FakeEventBus()
+    advisor = WorldAdvisor(retriever, model, bus, game_slug="sobreviventes")
+
+    advisor.advise(profile_changed(player_id="jogador-1", game_slug="sobreviventes"))
+    advisor.advise(profile_changed(player_id="jogador-2", game_slug="sobreviventes"))
+    advisor.advise(profile_changed(player_id="jogador-1", game_slug="sobreviventes", ts=124))
+
+    assert [event.playerId for event in bus.published] == ["jogador-1", "jogador-2"]
+    assert all(event.gameSlug == "sobreviventes" for event in bus.published)
+    assert "sobreviventes" in retriever.queries[0]
+
+
 def test_model_failure_does_not_publish() -> None:
     retriever = FakeWikiRetriever({PAGE: "# Forest of Illusion 4\nSaída secreta no topo."})
     model = FakeAdviceModel(

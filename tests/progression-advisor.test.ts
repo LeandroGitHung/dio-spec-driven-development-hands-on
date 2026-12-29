@@ -12,6 +12,7 @@ import {
 import { EventBusService } from "../src/application/event-bus/event-bus.service.js";
 import { ProgressionAdvisorService } from "../src/application/advisor/progression-advisor.service.js";
 import { EventBusDouble } from "./helpers/event-bus-double.js";
+import { loadKnowledge } from "../src/infrastructure/knowledge/knowledge-loader.js";
 
 interface RecommendationView {
   source: string;
@@ -66,6 +67,11 @@ const FIXTURE_INDEX: KnowledgeIndex = {
     { id: "iggy", name: "Iggy", castle: "iggys-castle", defeatedUnlocks: ["donut-plains"] },
     { id: "wendy", name: "Wendy", castle: "wendys-castle", defeatedUnlocks: ["chocolate-island-1"] },
   ],
+  setores: [],
+  recursos: [],
+  ameacas: [],
+  refugios: [],
+  entities: {},
 };
 
 describe("ProgressionAdvisor (pela seam do barramento)", () => {
@@ -135,8 +141,89 @@ function makeEvent<T extends GameTopic>(
   sessionId: string,
   ts: number,
   data: Record<string, unknown> = {},
+  playerId?: string,
+  gameSlug?: string,
 ): GameEvent<T> {
-  return { type: topic, sessionId, ts, data } as unknown as GameEvent<T>;
+  return { type: topic, sessionId, playerId, gameSlug, ts, data } as unknown as GameEvent<T>;
 }
+
+describe("ProgressionAdvisor — Sobreviventes (estratégia injetada pelo jogo)", () => {
+  let bus: EventBusService;
+  let recommendations: RecommendationView[];
+
+  beforeEach(() => {
+    recommendations = [];
+    bus = new EventBusDouble();
+    new ProgressionAdvisorService(bus, loadKnowledge("sobreviventes", "openwiki"));
+    bus.subscribe("game/recommendations", (e) => {
+      const data = e.data as unknown as Omit<RecommendationView, "sessionId">;
+      recommendations.push({ ...data, sessionId: e.sessionId });
+    });
+  });
+
+  const send = (
+    topic: GameTopic,
+    ts: number,
+    data: Record<string, unknown>,
+    playerId = "jogador-1",
+  ) =>
+    bus.publish(makeEvent(topic, "s1", ts, data, playerId, "sobreviventes"));
+
+  it("prioriza o gating do Refúgio com evidência na página do refúgio", () => {
+    send(GAME_TOPIC.areaEntered, 1, { area: "refugio-final" });
+    send(GAME_TOPIC.inventoryOpened, 2, { reason: "saqueio", area: "fazenda" });
+    send(GAME_TOPIC.inventoryOpened, 3, { reason: "comercio", area: "estrada" });
+    send(GAME_TOPIC.inventoryOpened, 4, { reason: "saqueio", area: "farmacia" });
+    send(GAME_TOPIC.moralChanged, 5, { delta: 1, moral: 4, reason: "saqueio" });
+
+    const last = recommendations.at(-1);
+    expect(last?.message).toContain("Refúgio Final");
+    expect(last?.evidence.wikiPage).toBe(
+      "openwiki/sobreviventes/refugio/refugio-final.md",
+    );
+  });
+
+  it("pede ataque combinado quando o zumbi alfa chega sem 2+ jogadores", () => {
+    send(GAME_TOPIC.bossEngaged, 1, {
+      boss: "zumbi-alfa",
+      level: "cidade-abandonada",
+      combined: false,
+    });
+
+    const last = recommendations.at(-1);
+    expect(last?.message).toContain("ataque combinado");
+    expect(last?.evidence.wikiPage).toBe(
+      "openwiki/sobreviventes/ameacas/zumbi-alfa.md",
+    );
+  });
+
+  it("aponta o próximo setor especial disponível na rodada", () => {
+    send(GAME_TOPIC.levelStarted, 1, { level: "rodada-1" });
+    send(GAME_TOPIC.areaEntered, 2, { area: "fazenda" });
+    send(GAME_TOPIC.inventoryOpened, 3, { reason: "saqueio", area: "fazenda" });
+
+    const last = recommendations.at(-1);
+    expect(last?.message).toContain("Farmácia");
+    expect(last?.evidence.wikiPage).toBe(
+      "openwiki/sobreviventes/setores/farmacia.md",
+    );
+  });
+
+  it("recomenda recurso quando a moral cai e limita o narrador fantasma ao voto", () => {
+    for (const [i, setor] of ["fazenda", "farmacia", "posto-de-gasolina", "quartel"].entries()) {
+      send(GAME_TOPIC.inventoryOpened, i, { reason: "saqueio", area: setor });
+    }
+    send(GAME_TOPIC.moralChanged, 10, { delta: -2, moral: 1, reason: "roubo" });
+    const baixa = recommendations.at(-1);
+    expect(baixa?.evidence.wikiPage).toContain("openwiki/sobreviventes/recursos/");
+
+    send(GAME_TOPIC.moralChanged, 11, { delta: -1, moral: 0, reason: "eliminado" });
+    const fantasma = recommendations.at(-1);
+    expect(fantasma?.message).toContain("Narrador fantasma");
+    expect(fantasma?.evidence.wikiPage).toBe(
+      "openwiki/sobreviventes/refugio/refugio-final.md",
+    );
+  });
+});
 
 export type { PlayerProfile };

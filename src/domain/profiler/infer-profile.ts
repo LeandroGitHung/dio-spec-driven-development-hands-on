@@ -96,3 +96,87 @@ export function inferProfile(
     signals: ["sem-segredos", "sem-pressa"],
   };
 }
+
+export interface ProfilerOptions {
+  specialSectors?: readonly string[];
+}
+
+export interface SobreviventesSignals {
+  medianFast: boolean;
+  noSpecialLoot: boolean;
+  plentySpecialLoots: boolean;
+  plentyCollects: boolean;
+}
+
+export function collectSobreviventesSignals(
+  state: readonly GameEvent[],
+  options: ProfilerOptions = {},
+): SobreviventesSignals {
+  const specials = new Set(options.specialSectors ?? []);
+  const completions = state.filter(
+    (e): e is LevelCompletedEvent => e.type === GAME_TOPIC.levelCompleted,
+  );
+  const durations = completions.map((e) => e.data.durationMs);
+  const loots = state.filter(
+    (e): e is InventoryOpenedEvent => e.type === GAME_TOPIC.inventoryOpened,
+  );
+  const specialLoots = loots.filter(
+    (e) =>
+      e.data.reason === "saqueio" &&
+      "area" in e.data &&
+      specials.has((e.data as { area?: string }).area ?? ""),
+  ).length;
+  const collects = loots.filter(
+    (e) => e.data.reason === "saqueio" || e.data.reason === "comercio",
+  ).length;
+  return {
+    medianFast: durations.length > 0 && medianOf(durations) < SPEED_MEDIAN_MS,
+    noSpecialLoot: specialLoots === 0,
+    plentySpecialLoots: specialLoots >= COMPLETION_SECRETS,
+    plentyCollects: collects >= COMPLETION_COLLECTS,
+  };
+}
+
+function inferSobreviventesProfile(
+  state: readonly GameEvent[],
+  options: ProfilerOptions,
+): ProfileResult | undefined {
+  if (state.length < BOOTSTRAP_EVENTS) return undefined;
+  const {
+    medianFast,
+    noSpecialLoot,
+    plentySpecialLoots,
+    plentyCollects,
+  } = collectSobreviventesSignals(state, options);
+
+  if (plentySpecialLoots || plentyCollects) {
+    return {
+      profile: "completionist",
+      confidence: plentySpecialLoots && plentyCollects ? 1 : 0.5,
+      signals: ["saqueio-especial", "coletas"],
+    };
+  }
+  if (medianFast && noSpecialLoot) {
+    return {
+      profile: "speedrunner",
+      confidence: 1,
+      signals: ["mediana-rapida", "sem-saqueio-especial"],
+    };
+  }
+  return {
+    profile: "casual",
+    confidence: 1,
+    signals: ["sem-saqueio-especial", "sem-pressa"],
+  };
+}
+
+export function inferProfileFor(
+  gameSlug: string,
+  state: readonly GameEvent[],
+  options: ProfilerOptions = {},
+): ProfileResult | undefined {
+  if (gameSlug === "sobreviventes") {
+    return inferSobreviventesProfile(state, options);
+  }
+  return inferProfile(state);
+}

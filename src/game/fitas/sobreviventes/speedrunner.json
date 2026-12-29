@@ -1,0 +1,20 @@
+{
+  "sessionId": "sobreviventes-speedrunner",
+  "gameSlug": "sobreviventes",
+  "entries": [
+    { "delayMs": 100, "topic": "game/telemetry/level_started", "playerId": "jogador-1", "data": { "level": "rodada-1" } },
+    { "delayMs": 150, "topic": "game/telemetry/level_completed", "playerId": "jogador-1", "data": { "level": "rodada-1", "exit": "recuo", "durationMs": 25000 } },
+    { "delayMs": 150, "topic": "game/telemetry/level_completed", "playerId": "jogador-1", "data": { "level": "rodada-2", "exit": "recuo", "durationMs": 30000 } },
+    { "delayMs": 150, "topic": "game/telemetry/level_completed", "playerId": "jogador-1", "data": { "level": "rodada-3", "exit": "recuo", "durationMs": 28000 } },
+    { "delayMs": 150, "topic": "game/telemetry/level_completed", "playerId": "jogador-1", "data": { "level": "rodada-4", "exit": "recuo", "durationMs": 35000 } },
+    { "delayMs": 150, "topic": "game/telemetry/level_completed", "playerId": "jogador-1", "data": { "level": "rodada-5", "exit": "recuo", "durationMs": 32000 } },
+    { "delayMs": 120, "topic": "game/telemetry/boss_engaged", "playerId": "jogador-1", "data": { "boss": "zumbi-alfa", "level": "cidade-abandonada", "combined": false } },
+    { "delayMs": 150, "topic": "game/telemetry/alliance_declared", "playerId": "jogador-1", "data": { "allies": ["jogador-2"], "broken": false } },
+    { "delayMs": 120, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-1", "data": { "reason": "comercio", "area": "estrada" } },
+    { "delayMs": 120, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-1", "data": { "reason": "comercio", "area": "estrada" } },
+    { "delayMs": 120, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-1", "data": { "reason": "comercio", "area": "estrada" } },
+    { "delayMs": 150, "topic": "game/telemetry/moral_changed", "playerId": "jogador-1", "data": { "delta": 1, "moral": 4, "reason": "alianca" } },
+    { "delayMs": 120, "topic": "game/telemetry/area_entered", "playerId": "jogador-1", "data": { "area": "refugio-final" } },
+    { "delayMs": 150, "topic": "game/telemetry/refuge_vote", "playerId": "jogador-1", "data": { "votedFor": "jogador-1" } }
+  ]
+}

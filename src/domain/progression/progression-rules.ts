@@ -8,12 +8,23 @@ export type AdvisorSource = "progression-advisor";
 
 export interface PlayerWorldState {
   sessionId: string;
+  playerId?: string | undefined;
+  gameSlug?: string | undefined;
   profile: PlayerProfile;
   completedLevels: string[];
   secretExitsTaken: string[];
   bossesDefeated: string[];
   currentArea: string;
-  bossEngaged?: { boss: string; level: string };
+  bossEngaged?: { boss: string; level: string; combined?: boolean | undefined } | undefined;
+  round?: number;
+  moral?: number;
+  recursos?: number;
+  personagensVivos?: number;
+  specialLootedSectors?: string[];
+  allianceBroken?: boolean;
+  eliminated?: boolean;
+  refugeReached?: boolean;
+  refugeVote?: string;
 }
 
 export function emptyWorldState(
@@ -43,13 +54,19 @@ export function observeWorld(
   event: {
     type: string;
     ts: number;
-    data: {
-      area?: string;
-      level?: string;
-      exit?: string;
-      boss?: string;
-      reason?: string;
-    };
+      data: {
+        area?: string;
+        level?: string;
+        exit?: string;
+        boss?: string;
+        reason?: string;
+        combined?: boolean;
+        delta?: number;
+        moral?: number;
+        allies?: string[];
+        broken?: boolean;
+        votedFor?: string;
+      };
   },
 ): PlayerWorldState {
   const next: PlayerWorldState = { ...state };
@@ -71,6 +88,7 @@ export function observeWorld(
     next.bossEngaged = {
       boss: event.data.boss,
       level: event.data.level ?? "",
+      combined: event.data.combined,
     };
   }
   return next;
@@ -115,7 +133,7 @@ export function progressionRecommendation(
         source: "progression-advisor" as AdvisorSource,
         profile: state.profile,
         message: `A saída normal de ${looped} não progride — o caminho é a saída secreta, que leva a ${secret.goesTo}.`,
-        evidence: { wikiPage: `openwiki/super-mario-world/levels/${looped}.md` },
+        evidence: { wikiPage: `openwiki/${index.game}/levels/${looped}.md` },
       };
     }
   }
@@ -133,7 +151,7 @@ export function progressionRecommendation(
         source: "progression-advisor" as AdvisorSource,
         profile: state.profile,
         message: `Boss em ${castle?.name ?? state.bossEngaged.level}: leve o ${powerUp.name} — ${powerUp.effect}.`,
-        evidence: { wikiPage: `openwiki/super-mario-world/power-ups/${powerUp.id}.md` },
+        evidence: { wikiPage: `openwiki/${index.game}/power-ups/${powerUp.id}.md` },
       };
     }
   }
@@ -145,7 +163,7 @@ export function progressionRecommendation(
       source: "progression-advisor" as AdvisorSource,
       profile: state.profile,
       message: `Próximo objetivo: progredir na área ${goal.area} até o castelo ${goal.castle.name}.`,
-      evidence: { wikiPage: `openwiki/super-mario-world/areas/${goal.area}.md` },
+      evidence: { wikiPage: `openwiki/${index.game}/areas/${goal.area}.md` },
     };
   }
   return undefined;

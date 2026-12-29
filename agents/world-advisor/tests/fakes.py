@@ -91,7 +91,8 @@ class StubPublishAck:
 
 
 class StubMqttClient:
-    def __init__(self) -> None:
+    def __init__(self, client_id: str = "world-advisor") -> None:
+        self.client_id = client_id
         self.subscriptions: list[tuple[str, int]] = []
         self.subscribe_after_connect: list[tuple[str, int]] = []
         self.published: list[tuple[str, str, int]] = []
@@ -132,11 +133,15 @@ def profile_changed(
     profile: str = "completionist",
     session_id: str = "sessao-1",
     ts: int = 123,
+    player_id: str = "",
+    game_slug: str = "",
     **extra: Any,
 ) -> GameEvent:
     return GameEvent(
         type="game/profile_changed",
         sessionId=session_id,
+        playerId=player_id,
+        gameSlug=game_slug,
         ts=ts,
         data={"profile": profile, "confidence": 0.9, "signals": [], **extra},
     )

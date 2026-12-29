@@ -20,7 +20,8 @@ from pydantic import BaseModel
 
 from .models import GameEvent
 
-GAME_WIKI_PREFIX = "openwiki/super-mario-world/"
+DEFAULT_GAME_SLUG = "super-mario-world"
+GAME_WIKI_PREFIX = f"openwiki/{DEFAULT_GAME_SLUG}/"
 DEFAULT_MODEL = "google/gemma-4-31b-it"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
@@ -147,10 +148,17 @@ class McpToolCaller:
 
 
 class McpWikiRetriever:
-    def __init__(self, root: str, tool_caller: ToolCaller, limit: int = 3) -> None:
+    def __init__(
+        self,
+        root: str,
+        tool_caller: ToolCaller,
+        limit: int = 3,
+        game_slug: str = DEFAULT_GAME_SLUG,
+    ) -> None:
         self._root = root
         self._caller = tool_caller
         self._limit = limit
+        self._prefix = f"openwiki/{game_slug}/"
         self._sections: dict[str, list[str]] = {}
 
     def search(self, query: str) -> list[str]:
@@ -161,7 +169,7 @@ class McpWikiRetriever:
         pages: list[str] = []
         for item in result.get("results", []):
             page, _, anchor = item["ref"][0].partition("#")
-            if not page.startswith(GAME_WIKI_PREFIX):
+            if not page.startswith(self._prefix):
                 continue
             if page not in pages:
                 pages.append(page)

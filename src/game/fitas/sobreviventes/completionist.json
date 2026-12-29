@@ -1,0 +1,21 @@
+{
+  "sessionId": "sobreviventes-completionist",
+  "gameSlug": "sobreviventes",
+  "entries": [
+    { "delayMs": 100, "topic": "game/telemetry/level_started", "playerId": "jogador-1", "data": { "level": "rodada-1" } },
+    { "delayMs": 120, "topic": "game/telemetry/area_entered", "playerId": "jogador-1", "data": { "area": "fazenda" } },
+    { "delayMs": 150, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-1", "data": { "reason": "saqueio", "area": "fazenda" } },
+    { "delayMs": 120, "topic": "game/telemetry/area_entered", "playerId": "jogador-1", "data": { "area": "farmacia" } },
+    { "delayMs": 150, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-1", "data": { "reason": "saqueio", "area": "farmacia" } },
+    { "delayMs": 120, "topic": "game/telemetry/area_entered", "playerId": "jogador-1", "data": { "area": "posto-de-gasolina" } },
+    { "delayMs": 150, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-1", "data": { "reason": "saqueio", "area": "posto-de-gasolina" } },
+    { "delayMs": 120, "topic": "game/telemetry/area_entered", "playerId": "jogador-1", "data": { "area": "quartel" } },
+    { "delayMs": 150, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-1", "data": { "reason": "saqueio", "area": "quartel" } },
+    { "delayMs": 150, "topic": "game/telemetry/moral_changed", "playerId": "jogador-1", "data": { "delta": 1, "moral": 4, "reason": "saqueio" } },
+    { "delayMs": 120, "topic": "game/telemetry/area_entered", "playerId": "jogador-1", "data": { "area": "refugio-final" } },
+    { "delayMs": 150, "topic": "game/telemetry/refuge_vote", "playerId": "jogador-1", "data": { "votedFor": "jogador-1" } },
+    { "delayMs": 100, "topic": "game/telemetry/level_started", "playerId": "jogador-2", "data": { "level": "rodada-1" } },
+    { "delayMs": 150, "topic": "game/telemetry/moral_changed", "playerId": "jogador-2", "data": { "delta": -3, "moral": 0, "reason": "eliminado" } },
+    { "delayMs": 150, "topic": "game/telemetry/refuge_vote", "playerId": "jogador-2", "data": { "votedFor": "jogador-1" } }
+  ]
+}

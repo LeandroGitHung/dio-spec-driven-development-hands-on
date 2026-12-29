@@ -21,10 +21,15 @@ Vocabulário canônico do domínio (Super Mario World e Sobreviventes). Os termo
 | **WorldAdvisor** | Consumidor inteligente com LLM: assina só `game/profile_changed`, faz retrieval via MCP e publica recomendação com evidência real — fora do caminho determinístico | `agents/world-advisor/`, `WorldAdvisor`, `game/recommendations` | "agente reativo por evento", "LLM nas regras" |
 | **double** | Implementação síncrona do contrato usada só nos testes (não é transporte) | `tests/helpers/event-bus-double.ts` | "mock do broker", "fake MQTT" |
 | **Sobreviventes** | Jogo de tabuleiro multiplayer de zumbis: grupos de sobreviventes competem por recursos até o Refúgio Final | `openwiki/sobreviventes/`, `GAME_SLUG` | "walking-dead" (como identificador) |
+| **Jogador** | Participante de Sobreviventes que controla um grupo de 2 **Personagens** | `playerId` | "time", "personagem" (para o grupo) |
+| **Personagem** | Cada um dos 2 integrantes do grupo de um **Jogador** | dados da partida | "jogador", "unidade" |
+| **Rodada** | Ciclo de Sobreviventes que ordena os **Jogadores** por menor moral | telemetria de rodada | "turno" |
+| **Turno** | Fase de ação de um **Jogador** dentro de uma **Rodada** | telemetria de ação | "rodada" |
+| **Setor** | Espaço do tabuleiro de Sobreviventes, comum ou especial (saqueável por um **Jogador** por **Rodada**) | `area` na telemetria | "área" (do Mario) |
 
 Regras vinculantes:
 
-- **Avoid "quest" e "batalha"** — o domínio é Mario: `level`, `boss_engaged`, power-ups.
+- **Avoid "quest" e "batalha"** — no domínio de Super Mario World: `level`, `boss_engaged`, power-ups.
 - O **frontmatter da wiki é a única camada estruturada** de conhecimento — não existe `graph.ts` paralelo.
 - `PlayerProfiler` e `ProgressionAdvisor` são regras puras; LLM apenas no `WorldAdvisor`.
 - `evidence.wikiPage` só aponta para página efetivamente lida; o `WorldAdvisor` descarta a recomendação se o modelo citar uma página inventada.

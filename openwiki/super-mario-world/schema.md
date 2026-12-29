@@ -17,13 +17,13 @@ O conhecimento de Super Mario World nesta wiki é organizado em cinco tipos de p
 
 ## Tipos de página
 
-| `type` | Campos obrigatórios | Papel |
-|---|---|---|
-| `area` | `id`, `name`, `order`, `unlocks` | Mundo do mapa (Yoshi's Island, Donut Plains, Forest of Illusion...) |
-| `level` | `id`, `name`, `area`, `kind` (`main`/`side`), `exits`, `prerequisites`, `rewards`, `boss` | Fase/castelo — o nó do progresso |
-| `switch-palace` | `id`, `name`, `unlocks` | Ativa blocos "!" que desbloqueiam caminhos |
-| `power-up` | `id`, `name`, `effect`, `recommended-for` | O item que os jogadores levam para cada contexto |
-| `boss` | `id`, `name`, `castle`, `defeated-unlocks` | Chefe de castelo/fortaleza |
+| `type` | Diretório | Campos obrigatórios | Papel |
+|---|---|---|---|
+| `area` | `areas` | `id`, `name`, `order`, `unlocks` | Mundo do mapa (Yoshi's Island, Donut Plains, Forest of Illusion...) |
+| `level` | `levels` | `id`, `name`, `area`, `kind` (`main`/`side`), `exits`, `prerequisites`, `rewards`, `boss` | Fase/castelo — o nó do progresso |
+| `switch-palace` | `switch-palaces` | `id`, `name`, `unlocks` | Ativa blocos "!" que desbloqueiam caminhos |
+| `power-up` | `power-ups` | `id`, `name`, `effect`, `recommended-for` | O item que os jogadores levam para cada contexto |
+| `boss` | `bosses` | `id`, `name`, `castle`, `defeated-unlocks` | Chefe de castelo/fortaleza |
 
 ## Shape canônico de um `level`
 

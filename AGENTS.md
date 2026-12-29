@@ -6,7 +6,7 @@ Assistente de gameplay: a telemetria do jogo atravessa um barramento de eventos,
 
 | Documento | O que define |
 |---|---|
-| [SCOPE.md](./SCOPE.md) | Escopo, tese, as 13 decisões registradas, non-goals, estágios e checklist |
+| [SCOPE.md](./SCOPE.md) | Escopo, tese, as 16 decisões registradas, non-goals, estágios e checklist |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Componentes, contratos (eventos, perfis), base de conhecimento, fitas de demo, testes |
 
 Em conflito entre código e documentos, **os documentos vencem** — e devem ser atualizados se uma decisão mudar (decisões são do Thiago; registre na tabela do SCOPE.md §4).
@@ -22,6 +22,7 @@ Em conflito entre código e documentos, **os documentos vencem** — e devem ser
 - [x] **Etapa 06 — concluída** (`v0.6`): upgrade NestJS 11 → 12 (ESM-only, Standard Schema) — a observabilidade nativa (`@nestjs/observe`) fica disponível para quando o projeto precisar
 - [x] **Etapa 07 — concluída** (`v0.7`): transporte MQTT real (Issue #35, ticket #36) — EMQX 5 via podman compose, `MqttEventBus` sobre `@nestjs/microservices` (QoS 1 + `drain`), `npm run demo` com observador MQTTX; `@nestjs/event-emitter` removido do runtime, testes com double do contrato — ver [ADR-0001](./docs/adr/0001-mqtt-emqx.md)
 - [x] **Etapa 08 — concluída** (`v0.8`): `WorldAdvisor` em Python (Issue #38, tickets #39/#40) — agente separado assinando só `game/profile_changed`, retrieval MCP da prosa da wiki, LangChain/OpenRouter (Gemma 4 31B pago) com structured output, publicação em `game/recommendations` com `evidence.wikiPage` real e falha fechada; fakes de MCP/LLM/barramento na suíte — ver [ADR-0002](./docs/adr/0002-world-advisor-python-mcp.md) e [README do agente](./agents/world-advisor/README.md)
+- [x] **Etapa 09 — concluída** (`v0.9`): fronteira multi-jogo com **Sobreviventes — Versão Multiplayer** (`sobreviventes`) — wiki OKF em `openwiki/sobreviventes/`, `schema.md` por jogo guiando `knowledge-loader` e `check:wiki`, envelope `game/#` com `gameSlug`/`playerId`, `ProgressionStrategy` injetada por `GAME_SLUG`, fitas `--game` e `WORLD_ADVISOR_GAME`; decisões emendadas em [SCOPE.md](./SCOPE.md) §4 e [ADR-0003](./docs/adr/0003-multi-game-fronteira.md)
 
 ## Fluxo de trabalho por etapa
 
@@ -31,11 +32,11 @@ Em conflito entre código e documentos, **os documentos vencem** — e devem ser
 
 ## Decisões vinculantes (não reabrir sem o Thiago)
 
-- **Jogo**: Super Mario World. Vocabulário Mario em código, wiki e glossário — *Avoid*: "quest", "batalha" (são `level`, `boss_engaged`, power-ups).
-- **Camada de conhecimento única**: `openwiki/` no formato OKF v0.2, commitada, **organizada por jogo** (`openwiki/<game-slug>/` — jogo novo = pasta nova). O motor de regras consome o **frontmatter** (via knowledge-loader); o agente consome a **prosa**. Não criar `graph.ts` paralelo. **A wiki contém apenas conhecimento de jogo** — nada de documentação de projeto.
-- **LLM só no WorldAdvisor**: `PlayerProfiler` e `ProgressionAdvisor` são regras puras, determinísticos e testáveis. Non-goal: agente reagir a cada evento. O `WorldAdvisor` é um processo Python separado (`agents/world-advisor/`): assina só `game/profile_changed`, consulta a prosa da wiki via MCP e publica dica em pt-BR com `evidence.wikiPage` efetivamente lida — nunca inventa página, nunca publica em falha. Modelo default `google/gemma-4-31b-it` (pago) via OpenRouter; ver [ADR-0002](./docs/adr/0002-world-advisor-python-mcp.md).
-- **Perfis**: `casual`, `completionist`, `speedrunner` — inferidos por agregação de eventos (com timestamps), publicados como `game/profile_changed`.
-- **Transporte**: MQTT real via `@nestjs/microservices` com EMQX 5 sem credenciais; `EventBusService` é contrato abstrato e `MqttEventBus` a única implementação de runtime — **sem barramento in-memory**. Os 7 tópicos `game/#` usam QoS 1 e `drain()` antes de fechar. Ver [ADR-0001](./docs/adr/0001-mqtt-emqx.md).
+- **Jogos**: Super Mario World (inicial) e **Sobreviventes — Versão Multiplayer** (`sobreviventes`). Vocabulário do domínio Mario em código, wiki e glossário — *Avoid* no SMW: "quest", "batalha" (são `level`, `boss_engaged`, power-ups); *Avoid* como identificador de Sobreviventes: `"walking-dead"`.
+- **Camada de conhecimento única**: `openwiki/` no formato OKF v0.2, commitada, **organizada por jogo** (`openwiki/<game-slug>/` — jogo novo = pasta nova, com `schema.md`, `world-map.md`, `index.md` e páginas de entidade). `openwiki/<game>/schema.md` guia `knowledge-loader` e `check:wiki`; o motor de regras consome o **frontmatter**; o agente consome a **prosa** no escopo `openwiki/<game>/`. Não criar `graph.ts` paralelo. **A wiki contém apenas conhecimento de jogo** — nada de documentação de projeto.
+- **LLM só no WorldAdvisor**: `PlayerProfiler` e `ProgressionAdvisor` são regras puras, determinísticos e testáveis. Non-goal: agente reagir a cada evento. O `WorldAdvisor` é um processo Python separado (`agents/world-advisor/`): assina só `game/profile_changed`, consulta a prosa da wiki via MCP no escopo de `WORLD_ADVISOR_GAME` e publica dica em pt-BR com `evidence.wikiPage` efetivamente lida — nunca inventa página, nunca publica em falha. Modelo default `google/gemma-4-31b-it` (pago) via OpenRouter; ver [ADR-0002](./docs/adr/0002-world-advisor-python-mcp.md).
+- **Perfis**: `casual`, `completionist`, `speedrunner` — inferidos por agregação de eventos (com timestamps, por `playerId`), publicados como `game/profile_changed`.
+- **Transporte**: MQTT real via `@nestjs/microservices` com EMQX 5 sem credenciais; `EventBusService` é contrato abstrato e `MqttEventBus` a única implementação de runtime — **sem barramento in-memory**. Os 10 tópicos `game/#` (8 `telemetry`, `profile_changed`, `recommendations`) com envelope `{ type, sessionId, playerId, gameSlug, ts, data }` usam QoS 1 e `drain()` antes de fechar. Ver [ADR-0001](./docs/adr/0001-mqtt-emqx.md) e [ADR-0003](./docs/adr/0003-multi-game-fronteira.md).
 
 ## Contratos e detalhes
 
@@ -57,7 +58,7 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the project root. See `docs/a
 
 ### Naming
 
-The `Avoid:` lists in `GLOSSARY.md` bind identifiers too — reviewers treat them as the naming standard. Vocabulário do domínio é o do jogo (Super Mario World): *Avoid* "quest" e "batalha" — see `GLOSSARY.md` e `SCOPE.md` §4.
+The `Avoid:` lists in `GLOSSARY.md` bind identifiers too — reviewers treat them as the naming standard. Vocabulário do domínio é o do jogo corrente: em Super Mario World *Avoid* "quest" e "batalha"; em Sobreviventes *Avoid* `"walking-dead"` — see `GLOSSARY.md` e `SCOPE.md` §4.
 
 <!-- OPENWIKI:START -->
 

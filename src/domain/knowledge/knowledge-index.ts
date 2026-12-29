@@ -50,6 +50,37 @@ export interface KnowledgeBoss {
   defeatedUnlocks: string[];
 }
 
+export interface KnowledgeSetor {
+  id: string;
+  name: string;
+  kind: string;
+  saqueioPorRodada: number;
+}
+
+export interface KnowledgeRecurso {
+  id: string;
+  name: string;
+  efeito: string;
+}
+
+export interface KnowledgeAmeaca {
+  id: string;
+  name: string;
+  vida: string;
+  frequenciaRodadas: number;
+  ataqueCombinado: boolean;
+}
+
+export interface KnowledgeRefugio {
+  id: string;
+  name: string;
+  vagas: string;
+  moralMinima: number;
+  recursosMinimos: number;
+}
+
+export type GameEntity = Record<string, unknown>;
+
 export interface KnowledgeIndex {
   game: string;
   areas: KnowledgeArea[];
@@ -57,6 +88,11 @@ export interface KnowledgeIndex {
   switchPalaces: KnowledgeSwitchPalace[];
   powerUps: KnowledgePowerUp[];
   bosses: KnowledgeBoss[];
+  setores: KnowledgeSetor[];
+  recursos: KnowledgeRecurso[];
+  ameacas: KnowledgeAmeaca[];
+  refugios: KnowledgeRefugio[];
+  entities: Record<string, GameEntity[]>;
 }
 
 export function levelsByArea(

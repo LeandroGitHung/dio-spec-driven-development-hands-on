@@ -1,0 +1,19 @@
+{
+  "sessionId": "sobreviventes-casual",
+  "gameSlug": "sobreviventes",
+  "entries": [
+    { "delayMs": 100, "topic": "game/telemetry/level_started", "playerId": "jogador-1", "data": { "level": "rodada-1" } },
+    { "delayMs": 120, "topic": "game/telemetry/area_entered", "playerId": "jogador-1", "data": { "area": "estrada" } },
+    { "delayMs": 150, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-1", "data": { "reason": "saqueio", "area": "cidade-abandonada" } },
+    { "delayMs": 150, "topic": "game/telemetry/level_completed", "playerId": "jogador-1", "data": { "level": "rodada-1", "exit": "recuo", "durationMs": 130000 } },
+    { "delayMs": 120, "topic": "game/telemetry/moral_changed", "playerId": "jogador-1", "data": { "delta": -1, "moral": 2, "reason": "roubo" } },
+    { "delayMs": 150, "topic": "game/telemetry/alliance_declared", "playerId": "jogador-1", "data": { "allies": ["jogador-2"], "broken": true } },
+    { "delayMs": 100, "topic": "game/telemetry/level_started", "playerId": "jogador-2", "data": { "level": "rodada-1" } },
+    { "delayMs": 120, "topic": "game/telemetry/area_entered", "playerId": "jogador-2", "data": { "area": "fazenda" } },
+    { "delayMs": 150, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-2", "data": { "reason": "saqueio", "area": "fazenda" } },
+    { "delayMs": 120, "topic": "game/telemetry/area_entered", "playerId": "jogador-2", "data": { "area": "farmacia" } },
+    { "delayMs": 150, "topic": "game/telemetry/inventory_opened", "playerId": "jogador-2", "data": { "reason": "saqueio", "area": "farmacia" } },
+    { "delayMs": 150, "topic": "game/telemetry/level_completed", "playerId": "jogador-2", "data": { "level": "rodada-1", "exit": "recuo", "durationMs": 125000 } },
+    { "delayMs": 150, "topic": "game/telemetry/moral_changed", "playerId": "jogador-2", "data": { "delta": 1, "moral": 4, "reason": "saqueio" } }
+  ]
+}

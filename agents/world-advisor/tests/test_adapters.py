@@ -65,6 +65,26 @@ def test_mcp_retriever_read_uses_sections_from_search() -> None:
     )
 
 
+def test_mcp_retriever_filters_pages_by_game_slug() -> None:
+    sobe_page = "openwiki/sobreviventes/setores/fazenda.md"
+    caller = StubToolCaller(
+        {
+            "openwiki_search": {
+                "results": [
+                    {"ref": [f"{PAGE}#áreas-e-gating"]},
+                    {"ref": [f"{sobe_page}#dados"]},
+                ]
+            }
+        }
+    )
+
+    pages = McpWikiRetriever(REPO_ROOT, tool_caller=caller, game_slug="sobreviventes").search(
+        "perfil completionist sobreviventes"
+    )
+
+    assert pages == [sobe_page]
+
+
 def test_openrouter_model_generates_ptbr_advice_from_pages() -> None:
     draft = RecommendationDraft(message="Use a Capa Feather.", wikiPage=PAGE)
     chat = StubStructuredChat(draft)
