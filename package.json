@@ -8,7 +8,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "tsx src/main.ts",
-    "demo": "tsx src/game/demo.ts",
+    "demo": "node scripts/capture-historico.mjs demo",
+    "wiki": "node scripts/capture-historico.mjs wiki",
     "broker:up": "podman compose up -d",
     "broker:down": "podman compose down",
     "check:wiki": "node scripts/check-wiki.mjs"
